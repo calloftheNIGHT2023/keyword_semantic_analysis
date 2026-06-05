@@ -1,0 +1,36 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local app and editor state
+.streamlit/secrets.toml
+.env
+.env.*
+.vscode/
+.idea/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Large local model/cache artifacts
+models/
+model_cache/
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Runtime outputs
+outputs/*
+!outputs/.gitkeep

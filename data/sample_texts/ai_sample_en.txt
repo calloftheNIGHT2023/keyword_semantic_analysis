@@ -1,0 +1,5 @@
+Large language models have become a foundational technology for modern artificial intelligence systems. They can encode semantic information, generate fluent text, support reasoning workflows, and assist users in tasks such as question answering, programming, retrieval, and planning.
+
+Retrieval augmented generation connects language models with external knowledge sources. By selecting relevant documents before generation, a system can improve factual accuracy and provide more controllable answers. Multi-agent systems extend this idea by assigning specialized roles to agents, including planning, searching, verification, tool use, and reflection.
+
+Keyword extraction and sentence-level semantic analysis are useful preprocessing modules for these systems. They support indexing, memory organization, topic discovery, knowledge graph construction, and interpretable summaries for downstream AI applications.

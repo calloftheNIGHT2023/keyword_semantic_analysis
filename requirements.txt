@@ -1,0 +1,10 @@
+streamlit
+scikit-learn
+jieba
+networkx
+numpy
+pandas
+matplotlib
+plotly
+sentence-transformers
+pytest
