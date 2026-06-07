@@ -34,6 +34,8 @@ def cluster_sentences(similarity_matrix: np.ndarray, threshold: float = 0.42) ->
         while stack:
             idx = stack.pop()
             cluster.append(idx)
+            # 这是一个简单但可解释的图聚类：相似度超过阈值就连边，
+            # DFS 找到的连通分量就是一个主题簇。
             neighbors = [j for j in range(n) if j not in visited and similarity_matrix[idx, j] >= threshold]
             for neighbor in neighbors:
                 visited.add(neighbor)
@@ -71,9 +73,11 @@ def analyze_text_semantics(text: str, keywords: List[str] | None = None, cluster
         }
 
     backend = EmbeddingBackend()
+    # 一次性编码全文和句子，使所有句子 embedding 位于同一个向量空间。
     embeddings = backend.encode([text] + sentences)
     document_embedding = embeddings[0]
     sentence_embeddings = embeddings[1:]
+    # 与全文最相似的句子可视为语义中心句，这比简单取第一句更适合研究展示。
     sentence_doc_scores = cosine_similarity_matrix(sentence_embeddings, document_embedding).ravel()
     similarity_matrix = cosine_similarity_matrix(sentence_embeddings)
     core_idx = int(np.argmax(sentence_doc_scores))
@@ -95,6 +99,7 @@ def analyze_text_semantics(text: str, keywords: List[str] | None = None, cluster
 
     clusters = []
     for cluster_ids in cluster_sentences(similarity_matrix, threshold=cluster_threshold):
+        # 每个簇的代表句选择“簇内最接近全文主题”的句子，而不是随机挑选。
         representative = max(cluster_ids, key=lambda i: sentence_doc_scores[i])
         cluster_text = " ".join(sentences[i] for i in cluster_ids)
         cluster_keywords = [item["keyword"] for item in extract_tfidf_keywords(cluster_text, top_k=5)]

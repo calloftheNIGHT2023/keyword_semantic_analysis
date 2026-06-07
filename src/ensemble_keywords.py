@@ -19,6 +19,8 @@ def normalize_keyword_results(results: Iterable[dict]) -> List[dict]:
     """Normalize scores within one method's result list."""
 
     items = list(results)
+    # 不同算法的原始分数不可直接比较：TF-IDF、PageRank、cosine 分布都不同。
+    # 先在方法内部做 min-max，才能进行公平的跨方法融合。
     normalized = minmax_normalize([float(item.get("score", 0.0)) for item in items])
     output = []
     for item, score in zip(items, normalized):
@@ -48,6 +50,8 @@ def merge_keyword_results(method_results: Iterable[Iterable[dict]], top_k: int =
                 continue
             method = str(item.get("method", "unknown"))
             score = float(item["score"])
+            # 同一个关键词可能被多个算法命中。这里累加归一化分数，同时保留
+            # component_scores，后续可以解释“哪些算法支持了这个关键词”。
             merged[keyword]["score"] += score
             merged[keyword]["sources"].add(method)
             merged[keyword]["component_scores"][method] = score

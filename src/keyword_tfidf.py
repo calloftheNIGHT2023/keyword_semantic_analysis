@@ -40,6 +40,8 @@ def extract_tfidf_keywords(
     if not docs:
         return []
 
+    # sklearn 的 TfidfVectorizer 默认按英文空格切词。这里先用自定义预处理器
+    # 完成中英文 token 化，再把 token 用空格拼回去，保证中文关键词也能被统计。
     processed = [preprocess_text(doc).tokens for doc in docs]
     tokenized_docs = [" ".join(tokens) for tokens in processed]
     if not any(tokenized_docs):
@@ -54,6 +56,7 @@ def extract_tfidf_keywords(
     )
     matrix = vectorizer.fit_transform(tokenized_docs)
     feature_names = vectorizer.get_feature_names_out()
+    # 多文档时取平均 TF-IDF，得到一个语料级关键词排序；单文档时等价于该文档分数。
     mean_scores = matrix.mean(axis=0).A1
     doc_freq = (matrix > 0).sum(axis=0).A1
     order = mean_scores.argsort()[::-1][:top_k]

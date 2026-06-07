@@ -86,9 +86,14 @@ def preprocess_text(
     clean string, and returns filtered tokens for keyword extraction.
     """
 
+    # 预处理阶段保留 original/clean/tokens 三种形态，方便后续调试：
+    # original 用于展示，clean 用于向量化，tokens 用于关键词算法。
     original = text or ""
     no_punc = remove_punctuation(original)
     is_chinese = contains_chinese(no_punc)
+
+    # 中英文采用不同 tokenizer：中文依赖 jieba 的词边界，英文用 regex 即可覆盖
+    # 大多数基础场景。这个分支是跨语言 NLP pipeline 的最小可行设计。
     raw_tokens = tokenize_chinese(no_punc) if is_chinese else tokenize_english(no_punc)
     stopwords = set(CHINESE_STOPWORDS if is_chinese else ENGLISH_STOPWORDS)
     if extra_stopwords:
@@ -97,6 +102,7 @@ def preprocess_text(
     tokens: List[str] = []
     for tok in raw_tokens:
         norm = normalize_token(tok)
+        # 停用词、短 token 和纯标点会给关键词排序带来噪声，这里统一过滤。
         if not norm or norm in stopwords:
             continue
         if len(norm) < min_token_len:

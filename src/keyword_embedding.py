@@ -23,6 +23,8 @@ def generate_candidate_keywords(text: str, max_candidates: int = 80) -> List[str
     if not tokens:
         return []
     counts = Counter(tokens)
+    # 候选词先不直接交给 embedding 模型全量穷举，而是用词频筛一批高召回候选。
+    # 这是 KeyBERT 类方法常见的两阶段思路：候选生成 + 语义重排序。
     unigram_candidates = [w for w, _ in counts.most_common(max_candidates)]
     bigrams = [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1) if tokens[i] != tokens[i + 1]]
     bigram_candidates = [w for w, _ in Counter(bigrams).most_common(max_candidates // 2)]
@@ -49,6 +51,8 @@ def mmr_select(
         for idx in remaining:
             relevance = float(candidate_scores[idx])
             redundancy = float(np.max(cosine_similarity_matrix(candidate_embeddings[idx], selected_emb)))
+            # MMR = relevance - redundancy。diversity 越大，越惩罚与已选关键词相似的候选，
+            # 因而结果更分散；diversity 越小，越接近纯语义相似度 top-k。
             mmr_score = (1 - diversity) * relevance - diversity * redundancy
             if mmr_score > best_score:
                 best_score = mmr_score
@@ -84,10 +88,13 @@ def extract_embedding_keywords(
     candidates = generate_candidate_keywords(text, max_candidates=max_candidates)
     if not candidates:
         return []
+    # 第一个向量是全文，后面的向量是候选关键词。放在同一次 encode 中可以让
+    # fallback TF-IDF 使用同一个词表，避免不同批次向量维度不一致。
     backend = EmbeddingBackend()
     embeddings = backend.encode([text] + candidates)
     doc_embedding = embeddings[0:1]
     candidate_embeddings = embeddings[1:]
+    # 语义相关性分数：候选关键词越接近全文 embedding，越可能代表主题。
     scores = cosine_similarity_matrix(candidate_embeddings, doc_embedding).ravel()
     if use_mmr:
         order = mmr_select(candidates, scores, candidate_embeddings, top_k=top_k, diversity=diversity)

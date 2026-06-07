@@ -21,10 +21,13 @@ def build_cooccurrence_graph(tokens: List[str], window_size: int = 4) -> nx.Grap
     for token in tokens:
         graph.add_node(token)
     for i, token in enumerate(tokens):
+        # TextRank 的核心假设：在局部窗口内频繁共同出现的词，语义上更相关。
+        # window_size 越大，图越稠密；越小，越强调局部搭配关系。
         neighbors = tokens[i + 1 : i + window_size]
         for neighbor in neighbors:
             if token == neighbor:
                 continue
+            # 重复共现累加到 edge weight，PageRank 会把它视为更强的语义连接。
             current = graph[token][neighbor]["weight"] if graph.has_edge(token, neighbor) else 0.0
             graph.add_edge(token, neighbor, weight=current + 1.0)
     return graph
@@ -50,8 +53,10 @@ def extract_textrank_keywords(text: str, top_k: int = 10, window_size: int = 4) 
     if graph.number_of_nodes() == 0:
         return []
     try:
+        # PageRank 将“与重要词相连”也视为重要性来源，适合无监督关键词抽取。
         ranks = nx.pagerank(graph, weight="weight")
     except Exception:
+        # 极端小图或数值异常时退回词频，保证模块不会中断主流程。
         counts = defaultdict(float)
         for token in tokens:
             counts[token] += 1.0

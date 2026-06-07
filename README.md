@@ -242,6 +242,42 @@ python -m pytest tests/
 - `src/summarizer.py`：稳定可解释的抽取式摘要。
 - `src/utils.py`：向量计算、句子切分、文件读取和 embedding fallback。
 
+## 值得重点学习的关键代码
+
+如果用这个项目准备面试、博士申请材料或研究展示，建议重点理解以下代码：
+
+1. `src/text_preprocess.py::preprocess_text`
+
+   这是整个 NLP pipeline 的入口。它展示了如何把原始文本转换为三种可复用形态：原文、清洗文本和 token 序列。关键词抽取、向量化和可视化展示都依赖这个稳定接口。
+
+2. `src/keyword_textrank.py::build_cooccurrence_graph`
+
+   这是 TextRank 的核心。代码把 token 序列变成词共现图，再用 PageRank 计算词的重要性。这里能体现图建模思想：文本不只是词袋，也可以被表示为结构化关系网络。
+
+3. `src/keyword_embedding.py::generate_candidate_keywords` 与 `extract_embedding_keywords`
+
+   这部分体现“两阶段关键词抽取”：先生成候选词，再用语义向量重排序。它接近 KeyBERT 一类方法的思想，也适合扩展到更强的 embedding 模型。
+
+4. `src/keyword_embedding.py::mmr_select`
+
+   MMR 是非常值得掌握的去冗余排序方法。它同时考虑相关性和多样性，适合关键词抽取、检索重排序、RAG chunk 选择和推荐系统。
+
+5. `src/utils.py::EmbeddingBackend`
+
+   这是工程鲁棒性的关键。真实研究环境经常遇到模型下载失败、GPU 不可用或离线复现问题，因此代码提供 sentence-transformers 与 TF-IDF fallback 两套向量后端。
+
+6. `src/ensemble_keywords.py::merge_keyword_results`
+
+   这是多算法融合的核心。不同算法分数分布不一致，必须先归一化，再合并重复关键词，并保留每个方法的贡献分数，才能做到可解释融合。
+
+7. `src/semantic_analysis.py::cluster_sentences`
+
+   这是一个轻量主题聚类实现。它把句子相似度矩阵转为图，再用连通分量形成主题簇。虽然简单，但逻辑稳定、可解释，适合研究原型。
+
+8. `src/summarizer.py::extractive_summary_with_evidence`
+
+   这是可解释摘要模块。它不调用付费 API，而是根据句子与全文 embedding 的相似度选句，并保留分数证据，适合写进“可解释文本分析系统”的项目说明。
+
 ## 可扩展方向
 
 该项目可以扩展为面向真实业务语料的语义分析服务。例如加入领域停用词、短语挖掘、关键词类别标注、实体识别、增量索引、向量数据库和可解释报告生成。对于科研原型，可以进一步对比 KeyBERT、YAKE、TopicRank、LDA、BERTopic 等方法。
